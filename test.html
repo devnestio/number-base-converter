@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number Base Converter — Test Suite</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;
+  --accent:#10b981;--error:#ef4444;--warn:#f59e0b;
+  --text:#e2e8f0;--text-muted:#94a3b8;--border:#2d3148;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --mono:'Fira Code','JetBrains Mono',Consolas,'Courier New',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;padding:24px 16px 64px}
+h1{font-size:24px;font-weight:700;margin-bottom:4px}
+.subtitle{color:var(--text-muted);font-size:13px;margin-bottom:24px}
+#summary{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:16px 20px;margin-bottom:24px;font-size:15px;
+}
+#summary .count{font-size:28px;font-weight:700}
+#summary .pass-count{color:var(--accent)}
+#summary .fail-count{color:var(--error)}
+.group{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin-bottom:16px}
+.group-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.group-badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.badge-pass{background:#0d2b22;color:var(--accent);border:1px solid var(--accent)}
+.badge-fail{background:#2d1515;color:var(--error);border:1px solid var(--error)}
+.test-row{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;
+  gap:8px 12px;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;
+}
+.test-row:last-child{border-bottom:none}
+.test-status{font-weight:700;font-size:12px;min-width:36px}
+.test-status.pass{color:var(--accent)}
+.test-status.fail{color:var(--error)}
+.test-name{color:var(--text)}
+.test-detail{font-family:var(--mono);font-size:11px;color:var(--text-muted);text-align:right}
+.test-detail.fail-detail{color:var(--error)}
+</style>
+</head>
+<body>
+<h1>Number Base Converter — Test Suite</h1>
+<p class="subtitle">PROD-M-001 &nbsp;·&nbsp; Vanilla JS unit tests (no crypto.subtle)</p>
+
+<div id="summary">Loading…</div>
+<div id="results"></div>
+
+<script>
+/* ══════════════════════════════════════════════
+   Core library (mirrors index.html implementation)
+   ══════════════════════════════════════════════ */
+
+function parseBase(value, base) {
+  if (!value) return null;
+  var str = value.trim();
+  if (str === '' || str === '-') return null;
+  var neg = str.startsWith('-');
+  var abs = neg ? str.slice(1) : str;
+  if (base === 16 && /^0[xX]/.test(abs)) abs = abs.slice(2);
+  if (base === 2  && /^0[bB]/.test(abs)) abs = abs.slice(2);
+  if (base === 8  && /^0[oO]/.test(abs)) abs = abs.slice(2);
+  if (!abs) return null;
+  var pat = { 2: /^[01]+$/, 8: /^[0-7]+$/, 10: /^[0-9]+$/, 16: /^[0-9a-fA-F]+$/ };
+  if (!pat[base].test(abs)) return null;
+  try {
+    var pfx = { 2:'0b', 8:'0o', 10:'', 16:'0x' }[base];
+    var n = base === 10 ? BigInt(abs) : BigInt(pfx + abs);
+    return neg ? -n : n;
+  } catch(e) { return null; }
+}
+
+function validateBase(value, base) {
+  if (!value) return true;
+  var str = value.trim();
+  if (str === '' || str === '-') return true;
+  var neg = str.startsWith('-');
+  var abs = neg ? str.slice(1) : str;
+  if (base === 16 && /^0[xX]/.test(abs)) abs = abs.slice(2);
+  if (base === 2  && /^0[bB]/.test(abs)) abs = abs.slice(2);
+  if (base === 8  && /^0[oO]/.test(abs)) abs = abs.slice(2);
+  if (!abs) return true;
+  var pat = { 2: /^[01]+$/, 8: /^[0-7]+$/, 10: /^[0-9]+$/, 16: /^[0-9a-fA-F]+$/ };
+  return pat[base] ? pat[base].test(abs) : false;
+}
+
+function fmtBigInt(n, base) {
+  if (n === null || n === undefined) return '';
+  var neg = n < 0n;
+  var abs = neg ? -n : n;
+  return (neg ? '-' : '') + abs.toString(base).toUpperCase();
+}
+
+function maskBits(n, bits) {
+  var m = (1n << BigInt(bits)) - 1n;
+  return n & m;
+}
+
+function twosComp(n, bits) {
+  var mod = 1n << BigInt(bits);
+  return ((n % mod) + mod) % mod;
+}
+
+function toSigned(unsigned, bits) {
+  var half = 1n << BigInt(bits - 1);
+  return unsigned >= half ? unsigned - (1n << BigInt(bits)) : unsigned;
+}
+
+function bitwiseAnd(a, b, bits)  { return maskBits(a & b, bits); }
+function bitwiseOr(a, b, bits)   { return maskBits(a | b, bits); }
+function bitwiseXor(a, b, bits)  { return maskBits(a ^ b, bits); }
+function bitwiseNot(a, bits)     { return maskBits(~a, bits); }
+function shiftLeft(a, n, bits)   { return maskBits(a << BigInt(n), bits); }
+function shiftRight(a, n, bits)  { return maskBits(a >> BigInt(n), bits); }
+
+/* bit grid bit value at position idx (MSB=0) */
+function bitAt(value, bits, idx) {
+  var unsigned = twosComp(value, bits);
+  var pos = bits - 1 - idx;
+  return Number((unsigned >> BigInt(pos)) & 1n);
+}
+
+/* ══════════════════════════════════════════════
+   Test runner
+   ══════════════════════════════════════════════ */
+
+var groups = [];
+var totalPass = 0, totalFail = 0;
+
+function group(name, fn) {
+  var cases = [];
+  var currentGroup = { name: name, cases: cases };
+  groups.push(currentGroup);
+
+  function expect(label, actual, expected) {
+    var pass;
+    if (typeof actual === 'bigint' && typeof expected === 'bigint') {
+      pass = actual === expected;
+    } else {
+      pass = String(actual) === String(expected);
+    }
+    cases.push({ label: label, pass: pass, actual: actual, expected: expected });
+    if (pass) totalPass++; else totalFail++;
+  }
+
+  fn(expect);
+}
+
+/* ══════════════════════════════════════════════
+   Group 1: DEC → other bases (8 tests)
+   ══════════════════════════════════════════════ */
+group('DEC → BIN / OCT / HEX', function(t) {
+  function check(dec, expBin, expOct, expHex) {
+    var n = parseBase(dec, 10);
+    t('DEC ' + dec + ' → BIN', fmtBigInt(n, 2), expBin);
+    t('DEC ' + dec + ' → OCT', fmtBigInt(n, 8), expOct);
+    t('DEC ' + dec + ' → HEX', fmtBigInt(n, 16), expHex);
+  }
+  var n0 = parseBase('0', 10);
+  t('DEC 0 → BIN', fmtBigInt(n0, 2), '0');
+  t('DEC 0 → OCT', fmtBigInt(n0, 8), '0');
+  t('DEC 0 → HEX', fmtBigInt(n0, 16), '0');
+
+  var n1 = parseBase('1', 10);
+  t('DEC 1 → BIN', fmtBigInt(n1, 2), '1');
+
+  var n255 = parseBase('255', 10);
+  t('DEC 255 → BIN', fmtBigInt(n255, 2), '11111111');
+  t('DEC 255 → OCT', fmtBigInt(n255, 8), '377');
+  t('DEC 255 → HEX', fmtBigInt(n255, 16), 'FF');
+
+  var n256 = parseBase('256', 10);
+  t('DEC 256 → HEX', fmtBigInt(n256, 16), '100');
+
+  var n65535 = parseBase('65535', 10);
+  t('DEC 65535 → HEX', fmtBigInt(n65535, 16), 'FFFF');
+
+  var n4294967295 = parseBase('4294967295', 10);
+  t('DEC 4294967295 → HEX', fmtBigInt(n4294967295, 16), 'FFFFFFFF');
+
+  /* 2^53 + 1 — beyond Number precision, BigInt must be exact */
+  var n2p53 = parseBase('9007199254740993', 10); /* 2^53 + 1 */
+  t('DEC 2^53+1 → HEX (BigInt precision)', fmtBigInt(n2p53, 16), '20000000000001');
+});
+
+/* ══════════════════════════════════════════════
+   Group 2: BIN → other bases (6 tests)
+   ══════════════════════════════════════════════ */
+group('BIN → DEC / OCT / HEX', function(t) {
+  var n0 = parseBase('0', 2);
+  t('BIN 0 → DEC', fmtBigInt(n0, 10), '0');
+
+  var n1 = parseBase('1', 2);
+  t('BIN 1 → DEC', fmtBigInt(n1, 10), '1');
+
+  var n255 = parseBase('11111111', 2);
+  t('BIN 11111111 → DEC (=255)', fmtBigInt(n255, 10), '255');
+
+  var n256 = parseBase('100000000', 2);
+  t('BIN 100000000 → DEC (=256)', fmtBigInt(n256, 10), '256');
+
+  var n65535 = parseBase('1111111111111111', 2);
+  t('BIN 1111111111111111 → DEC (=65535)', fmtBigInt(n65535, 10), '65535');
+
+  var n65536 = parseBase('10000000000000000', 2);
+  t('BIN 10000000000000000 → DEC (=65536)', fmtBigInt(n65536, 10), '65536');
+});
+
+/* ══════════════════════════════════════════════
+   Group 3: HEX → other bases (6 tests)
+   ══════════════════════════════════════════════ */
+group('HEX → DEC / BIN / OCT', function(t) {
+  var n0 = parseBase('0', 16);
+  t('HEX 0 → DEC', fmtBigInt(n0, 10), '0');
+
+  var nff = parseBase('ff', 16);
+  t('HEX ff → DEC (=255)', fmtBigInt(nff, 10), '255');
+
+  var nFF = parseBase('FF', 16);
+  t('HEX FF → DEC (=255)', fmtBigInt(nFF, 10), '255');
+
+  var n100 = parseBase('100', 16);
+  t('HEX 100 → DEC (=256)', fmtBigInt(n100, 10), '256');
+
+  var nDeadBeef = parseBase('deadbeef', 16);
+  t('HEX deadbeef → DEC (=3735928559)', fmtBigInt(nDeadBeef, 10), '3735928559');
+
+  var nFFFF = parseBase('FFFFFFFF', 16);
+  t('HEX FFFFFFFF → DEC (=4294967295)', fmtBigInt(nFFFF, 10), '4294967295');
+});
+
+/* ══════════════════════════════════════════════
+   Group 4: OCT → other bases (5 tests)
+   ══════════════════════════════════════════════ */
+group('OCT → DEC / HEX', function(t) {
+  var n0 = parseBase('0', 8);
+  t('OCT 0 → DEC', fmtBigInt(n0, 10), '0');
+
+  var n1 = parseBase('1', 8);
+  t('OCT 1 → DEC', fmtBigInt(n1, 10), '1');
+
+  var n377 = parseBase('377', 8);
+  t('OCT 377 → DEC (=255)', fmtBigInt(n377, 10), '255');
+
+  var n400 = parseBase('400', 8);
+  t('OCT 400 → DEC (=256)', fmtBigInt(n400, 10), '256');
+
+  var n177777 = parseBase('177777', 8);
+  t('OCT 177777 → DEC (=65535)', fmtBigInt(n177777, 10), '65535');
+});
+
+/* ══════════════════════════════════════════════
+   Group 5: Signed integer display (5 tests)
+   ══════════════════════════════════════════════ */
+group('Signed integer (2\'s complement)', function(t) {
+  /* 8-bit: value 127 → signed 127 */
+  var v127u = twosComp(127n, 8);
+  t('8-bit 127 unsigned', v127u, 127n);
+  t('8-bit 127 signed',   toSigned(v127u, 8), 127n);
+
+  /* 8-bit: value 128 (0x80) → signed -128 */
+  var v128u = twosComp(128n, 8);
+  t('8-bit 128 unsigned', v128u, 128n);
+  t('8-bit 128 signed (= -128)', toSigned(v128u, 8), -128n);
+
+  /* 32-bit: 0x7FFFFFFF → max signed 32-bit */
+  var v7fff = twosComp(0x7FFFFFFFn, 32);
+  t('32-bit 0x7FFFFFFF signed = 2147483647', toSigned(v7fff, 32), 2147483647n);
+
+  /* 32-bit: 0x80000000 → min signed 32-bit */
+  var v8000 = twosComp(0x80000000n, 32);
+  t('32-bit 0x80000000 signed = -2147483648', toSigned(v8000, 32), -2147483648n);
+
+  /* -1 in 32-bit → all bits set (unsigned = 0xFFFFFFFF) */
+  var vneg1 = twosComp(-1n, 32);
+  t('32-bit -1 twos-comp unsigned = 4294967295', vneg1, 4294967295n);
+});
+
+/* ══════════════════════════════════════════════
+   Group 6: Bit grid consistency (4 tests)
+   ══════════════════════════════════════════════ */
+group('Bit grid visual consistency', function(t) {
+  /* DEC 0 → all bits 0 (check bit 0 and bit 7 in 8-bit) */
+  t('DEC 0: bit 7 (MSB of 8-bit) = 0', bitAt(0n, 8, 0), 0);
+  t('DEC 0: bit 0 (LSB of 8-bit) = 0', bitAt(0n, 8, 7), 0);
+
+  /* DEC 255 = 0xFF → lower 8 bits all 1, upper bits 0 in 32-bit */
+  var n255 = parseBase('255', 10);
+  var allLow8 = [0,1,2,3,4,5,6,7].every(function(i){ return bitAt(n255, 8, i) === 1; });
+  t('DEC 255 → all 8 bits set in 8-bit grid', String(allLow8), 'true');
+
+  /* DEC 1 → only LSB set in 8-bit (index 7 = bit 0) */
+  var n1 = 1n;
+  t('DEC 1: bit 0 (idx 7) = 1 in 8-bit grid', bitAt(n1, 8, 7), 1);
+  t('DEC 1: bit 7 (idx 0) = 0 in 8-bit grid', bitAt(n1, 8, 0), 0);
+
+  /* DEC 2147483648 = 0x80000000 → only MSB set in 32-bit (index 0) */
+  var n2g = 2147483648n;
+  t('DEC 2147483648: bit 31 (idx 0) = 1 in 32-bit grid', bitAt(n2g, 32, 0), 1);
+  t('DEC 2147483648: bit 0 (idx 31) = 0 in 32-bit grid', bitAt(n2g, 32, 31), 0);
+});
+
+/* ══════════════════════════════════════════════
+   Group 7: AND operations (3 tests)
+   ══════════════════════════════════════════════ */
+group('AND', function(t) {
+  t('0xFF & 0x0F = 0x0F', bitwiseAnd(0xFFn, 0x0Fn, 32), 0x0Fn);
+  t('0xAA & 0x55 = 0x00', bitwiseAnd(0xAAn, 0x55n, 32), 0x00n);
+  t('0 & 0xFFFFFFFF = 0', bitwiseAnd(0n, 0xFFFFFFFFn, 32), 0n);
+});
+
+/* ══════════════════════════════════════════════
+   Group 8: OR operations (3 tests)
+   ══════════════════════════════════════════════ */
+group('OR', function(t) {
+  t('0xF0 | 0x0F = 0xFF', bitwiseOr(0xF0n, 0x0Fn, 32), 0xFFn);
+  t('0xAA | 0x55 = 0xFF', bitwiseOr(0xAAn, 0x55n, 32), 0xFFn);
+  t('0 | 0xFFFFFFFF = 0xFFFFFFFF', bitwiseOr(0n, 0xFFFFFFFFn, 32), 0xFFFFFFFFn);
+});
+
+/* ══════════════════════════════════════════════
+   Group 9: XOR operations (3 tests)
+   ══════════════════════════════════════════════ */
+group('XOR', function(t) {
+  t('0xFF ^ 0xFF = 0', bitwiseXor(0xFFn, 0xFFn, 32), 0n);
+  t('0xAA ^ 0x55 = 0xFF', bitwiseXor(0xAAn, 0x55n, 32), 0xFFn);
+  t('0 ^ 0xFFFFFFFF = 0xFFFFFFFF', bitwiseXor(0n, 0xFFFFFFFFn, 32), 0xFFFFFFFFn);
+});
+
+/* ══════════════════════════════════════════════
+   Group 10: NOT operations (2 tests)
+   ══════════════════════════════════════════════ */
+group('NOT', function(t) {
+  t('8-bit: ~0 = 0xFF',   bitwiseNot(0n, 8),    0xFFn);
+  t('8-bit: ~0xFF = 0x00', bitwiseNot(0xFFn, 8), 0x00n);
+});
+
+/* ══════════════════════════════════════════════
+   Group 11: Shift operations (4 tests)
+   ══════════════════════════════════════════════ */
+group('Shift', function(t) {
+  t('1 << 3 = 8',             shiftLeft(1n,  3, 32),  8n);
+  t('0xFF >> 4 = 0x0F',       shiftRight(0xFFn, 4, 32), 0x0Fn);
+  t('1 << 31 = 0x80000000',   shiftLeft(1n, 31, 32),  0x80000000n);
+  t('0x80000000 >> 1 = 0x40000000', shiftRight(0x80000000n, 1, 32), 0x40000000n);
+});
+
+/* ══════════════════════════════════════════════
+   Group 12: Input validation (4 tests)
+   ══════════════════════════════════════════════ */
+group('Input validation', function(t) {
+  t('BIN "2" → invalid',      String(validateBase('2', 2)),   'false');
+  t('OCT "9" → invalid',      String(validateBase('9', 8)),   'false');
+  t('HEX "G" → invalid',      String(validateBase('G', 16)),  'false');
+  t('Empty string → valid',   String(validateBase('', 10)),   'true');
+});
+
+/* ══════════════════════════════════════════════
+   Group 13: Round-trip conversion precision (3 tests)
+   ══════════════════════════════════════════════ */
+group('Round-trip precision', function(t) {
+  /* DEC → HEX → DEC */
+  var dec1 = '9007199254740993'; /* 2^53 + 1 */
+  var hex1 = fmtBigInt(parseBase(dec1, 10), 16);
+  var dec1b = fmtBigInt(parseBase(hex1, 16), 10);
+  t('DEC 2^53+1 → HEX → DEC roundtrip', dec1b, dec1);
+
+  /* BIN → DEC → BIN */
+  var bin2 = '1111111111111111111111111111111'; /* 2^31 - 1 = 2147483647 */
+  var dec2 = fmtBigInt(parseBase(bin2, 2), 10);
+  var bin2b = fmtBigInt(parseBase(dec2, 10), 2);
+  t('BIN 31-bit all-1s → DEC → BIN roundtrip', bin2b, bin2);
+
+  /* HEX deadbeef roundtrip */
+  var hex3 = 'DEADBEEF';
+  var dec3 = fmtBigInt(parseBase(hex3, 16), 10);
+  var hex3b = fmtBigInt(parseBase(dec3, 10), 16);
+  t('HEX DEADBEEF → DEC → HEX roundtrip', hex3b, hex3);
+});
+
+/* ══════════════════════════════════════════════
+   Extra: 64-bit BigInt precision (3 tests)
+   ══════════════════════════════════════════════ */
+group('64-bit BigInt precision', function(t) {
+  var max64u = 18446744073709551615n;  /* 2^64 - 1 */
+  t('64-bit max unsigned HEX', fmtBigInt(max64u, 16), 'FFFFFFFFFFFFFFFF');
+
+  var max64s = 9223372036854775807n;   /* 2^63 - 1 */
+  t('64-bit max signed DEC', fmtBigInt(max64s, 10), '9223372036854775807');
+
+  /* 2^63 as unsigned: signed interpretation = -2^63 */
+  var n2p63 = 1n << 63n;
+  t('64-bit 2^63 toSigned = -9223372036854775808', toSigned(n2p63, 64), -9223372036854775808n);
+});
+
+/* ══════════════════════════════════════════════
+   Extra: Negative DEC conversion (3 tests)
+   ══════════════════════════════════════════════ */
+group('Negative DEC handling', function(t) {
+  var nm1 = parseBase('-1', 10);
+  t('DEC -1 parsed correctly', nm1, -1n);
+
+  var nm128 = parseBase('-128', 10);
+  var u8    = twosComp(nm128, 8);
+  t('DEC -128 twosComp 8-bit = 128', u8, 128n);
+  t('DEC -128 8-bit signed = -128', toSigned(u8, 8), -128n);
+});
+
+/* ══════════════════════════════════════════════
+   Extra: Overflow detection (3 tests)
+   ══════════════════════════════════════════════ */
+group('Overflow detection', function(t) {
+  var info8s = { min: -128n, max: 127n };
+  var info8u = { min: 0n, max: 255n };
+
+  var v200 = 200n;
+  t('8-bit signed: 200 overflows', String(v200 > info8s.max), 'true');
+  t('8-bit unsigned: 200 in range', String(v200 <= info8u.max), 'true');
+
+  var v300 = 300n;
+  t('8-bit unsigned: 300 overflows', String(v300 > info8u.max), 'true');
+});
+
+/* ══════════════════════════════════════════════
+   Extra: HEX 0x prefix parsing (2 tests)
+   ══════════════════════════════════════════════ */
+group('HEX 0x prefix', function(t) {
+  var n1 = parseBase('0xFF', 16);
+  t('HEX 0xFF → DEC 255', fmtBigInt(n1, 10), '255');
+  var n2 = parseBase('0xDEAD', 16);
+  t('HEX 0xDEAD → DEC 57005', fmtBigInt(n2, 10), '57005');
+});
+
+/* ══════════════════════════════════════════════
+   Extra: Bit manipulation (4 tests)
+   ══════════════════════════════════════════════ */
+group('Bit manipulation (toggle)', function(t) {
+  /* Toggle bit 0 (LSB) in 8-bit: 0 → 1 */
+  var val = 0n;
+  var toggled = val ^ (1n << BigInt(8 - 1 - 7)); /* idx 7 = bit 0 */
+  t('Toggle bit 0 in 8-bit: 0 → 1', toggled, 1n);
+
+  /* Toggle bit 7 (MSB) in 8-bit: 0 → 128 */
+  var togMSB = val ^ (1n << BigInt(8 - 1 - 0)); /* idx 0 = bit 7 */
+  t('Toggle bit 7 (MSB) in 8-bit: 0 → 128', togMSB, 128n);
+
+  /* Toggle MSB then LSB */
+  var both = togMSB ^ (1n << BigInt(8 - 1 - 7));
+  t('Toggle MSB then LSB in 8-bit: = 129', both, 129n);
+
+  /* Toggle a set bit off */
+  var off = 255n ^ (1n << BigInt(8 - 1 - 7));
+  t('Toggle LSB off: 255 → 254', maskBits(off, 8), 254n);
+});
+
+/* ══════════════════════════════════════════════
+   Extra: 32-bit AND/OR/XOR edge (3 tests)
+   ══════════════════════════════════════════════ */
+group('32-bit mask enforcement', function(t) {
+  /* Shifting beyond 32 bits should be masked */
+  var big = shiftLeft(1n, 32, 32);
+  t('1 << 32 masked to 32 bits = 0', big, 0n);
+
+  var big2 = shiftLeft(1n, 31, 32);
+  t('1 << 31 in 32-bit = 0x80000000', big2, 0x80000000n);
+
+  /* NOT of 0 in 32-bit */
+  var notZero = bitwiseNot(0n, 32);
+  t('32-bit ~0 = 0xFFFFFFFF', notZero, 0xFFFFFFFFn);
+});
+
+/* ══════════════════════════════════════════════
+   Render results
+   ══════════════════════════════════════════════ */
+var total = totalPass + totalFail;
+var allPass = totalFail === 0;
+var summaryEl = document.getElementById('summary');
+summaryEl.innerHTML =
+  '<div>' +
+  '<span class="count pass-count">' + totalPass + '</span>' +
+  '<span class="count"> / ' + total + '</span>' +
+  ' tests passed' +
+  (allPass ? ' &mdash; <strong style="color:var(--accent)">ALL PASS ✓</strong>' : ' &mdash; <strong style="color:var(--error)">' + totalFail + ' FAILED ✗</strong>') +
+  '</div>';
+
+var resultsEl = document.getElementById('results');
+groups.forEach(function(g) {
+  var gPass = g.cases.filter(function(c){ return c.pass; }).length;
+  var gFail = g.cases.length - gPass;
+  var div = document.createElement('div');
+  div.className = 'group';
+
+  var badgeClass = gFail === 0 ? 'badge-pass' : 'badge-fail';
+  var badgeText  = gFail === 0 ? 'PASS' : gFail + ' FAIL';
+  div.innerHTML = '<div class="group-title">' + g.name +
+    ' <span class="group-badge ' + badgeClass + '">' + gPass + '/' + g.cases.length + ' ' + badgeText + '</span>' +
+    '</div>';
+
+  g.cases.forEach(function(c) {
+    var row = document.createElement('div');
+    row.className = 'test-row';
+    var statusClass = c.pass ? 'pass' : 'fail';
+    var statusText  = c.pass ? 'PASS' : 'FAIL';
+    var detail = c.pass
+      ? String(c.actual)
+      : 'got: ' + String(c.actual) + ' &nbsp; exp: ' + String(c.expected);
+    var detailClass = c.pass ? 'test-detail' : 'test-detail fail-detail';
+    row.innerHTML =
+      '<span class="test-status ' + statusClass + '">' + statusText + '</span>' +
+      '<span class="test-name">' + c.label + '</span>' +
+      '<span class="' + detailClass + '">' + detail + '</span>';
+    div.appendChild(row);
+  });
+
+  resultsEl.appendChild(div);
+});
+</script>
+</body>
+</html>

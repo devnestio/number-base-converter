@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number Base Converter – Binary, Octal, Decimal &amp; Hex Online Tool</title>
+<meta name="description" content="Convert numbers between binary, octal, decimal, and hexadecimal in real time. Includes bit-width display (8/16/32/64-bit signed &amp; unsigned), bit grid visualizer with click-to-toggle, and AND/OR/XOR/NOT/shift operations. Runs entirely in your browser.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://number-base-converter-eo2.pages.dev">
+<meta property="og:url" content="https://number-base-converter-eo2.pages.dev">
+<meta property="og:title" content="Number Base Converter – Binary, Octal, Decimal &amp; Hex Online Tool">
+<meta property="og:description" content="Convert numbers between binary, octal, decimal, and hexadecimal in real time. Includes bit-width display (8/16/32/64-bit signed &amp; unsigned), bit grid visualizer with click-to-toggle, and AND/OR/XOR/NOT/shift operations. Runs entirely in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Number Base Converter – Binary, Octal, Decimal &amp; Hex Online Tool">
+<meta name="twitter:description" content="Convert numbers between binary, octal, decimal, and hexadecimal in real time. Includes bit-width display (8/16/32/64-bit signed &amp; unsigned), bit grid visualizer with click-to-toggle, and AND/OR/XOR/NOT/shift operations. Runs entirely in your browser.">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;
+  --accent:#10b981;--accent-dim:#0d9268;
+  --text:#e2e8f0;--text-muted:#94a3b8;
+  --border:#2d3148;--error:#ef4444;--warn:#f59e0b;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --mono:'Fira Code','JetBrains Mono',Consolas,'Courier New',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;min-height:100vh}
+a{color:var(--accent);text-decoration:none}
+
+#privacy-banner{
+  background:#0d2b22;border-bottom:1px solid var(--accent-dim);
+  padding:8px 16px;display:flex;align-items:center;justify-content:space-between;
+  font-size:13px;color:var(--accent);position:sticky;top:0;z-index:100;
+}
+#privacy-banner.hidden{display:none}
+#banner-close{background:none;border:none;color:var(--accent);cursor:pointer;font-size:16px;padding:0 4px;line-height:1}
+
+#error-banner{
+  background:#2d1515;border:1px solid var(--error);color:var(--error);
+  padding:10px 16px;margin:12px 16px;border-radius:6px;display:none;font-size:13px;
+}
+#error-banner.visible{display:block}
+
+.container{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+header{text-align:center;margin-bottom:32px}
+header h1{font-size:clamp(22px,4vw,32px);font-weight:700;letter-spacing:-0.5px}
+header p{color:var(--text-muted);margin-top:6px;font-size:14px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:20px}
+.card-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:14px}
+
+.base-row{display:grid;grid-template-columns:50px 1fr auto;align-items:center;gap:10px;margin-bottom:8px}
+.base-label{font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+.base-input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);font-family:var(--mono);font-size:14px;
+  padding:8px 12px;outline:none;transition:border-color .2s;
+}
+.base-input:focus{border-color:var(--accent)}
+.base-input.error{border-color:var(--error)}
+.base-input::placeholder{color:var(--text-muted)}
+
+.error-text{font-size:12px;color:var(--error);padding:0 0 6px 60px;display:none}
+.error-text.visible{display:block}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:6px;border:none;cursor:pointer;
+  font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap;
+}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-muted)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-copy{background:var(--surface2);border:1px solid var(--border);color:var(--text-muted);padding:5px 10px;font-size:12px}
+.btn-copy:hover{border-color:var(--accent);color:var(--accent)}
+.btn-copy.copied{border-color:var(--accent);color:var(--accent)}
+.btn-op{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;border-radius:6px;transition:all .15s}
+.btn-op:hover{border-color:var(--accent);color:var(--accent)}
+
+.actions-row{display:flex;justify-content:flex-end;margin-top:10px}
+
+.radio-group{display:flex;gap:20px;flex-wrap:wrap}
+.radio-group label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.radio-group input[type=radio]{accent-color:var(--accent)}
+
+.bit-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:14px}
+.bit-table th,.bit-table td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.bit-table th{color:var(--text-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.bit-table td:not(:first-child){font-family:var(--mono)}
+.bit-table tr:last-child td{border-bottom:none}
+.bit-table .value-cell{color:var(--accent);font-weight:600}
+
+.overflow-warn{
+  margin-top:10px;padding:8px 12px;background:#2d1b00;border:1px solid var(--warn);
+  border-radius:6px;font-size:12px;color:var(--warn);display:none;line-height:1.8;
+}
+.overflow-warn.visible{display:block}
+
+.bit-grid-wrap{overflow-x:auto;margin-top:14px;padding-bottom:4px}
+.bit-grid{display:flex;flex-direction:column;gap:4px;width:fit-content;margin:0 auto}
+.bit-row{display:flex;gap:8px}
+.bit-group{display:flex;gap:3px}
+.bit-cell{
+  width:28px;height:28px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:12px;font-weight:700;
+  border-radius:4px;cursor:pointer;transition:background .1s,transform .05s;user-select:none;
+  border:1px solid var(--border);
+}
+.bit-cell[data-val="1"]{background:var(--accent);color:#000;border-color:var(--accent)}
+.bit-cell[data-val="0"]{background:#1e2535;color:var(--text-muted)}
+.bit-cell:hover{opacity:.8;transform:scale(1.12)}
+.bit-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:6px;font-family:var(--mono);padding:0 2px}
+
+.op-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.op-field label{font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-bottom:5px}
+.op-field input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);font-family:var(--mono);font-size:14px;
+  padding:7px 10px;outline:none;transition:border-color .2s;
+}
+.op-field input:focus{border-color:var(--accent)}
+.op-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.shift-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.shift-row label{font-size:13px;color:var(--text-muted)}
+.shift-n{width:70px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:14px;padding:6px 8px;outline:none}
+.shift-n:focus{border-color:var(--accent)}
+
+.op-result{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;display:none}
+.op-result.visible{display:block}
+.op-result-label{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.op-result-row{display:grid;grid-template-columns:50px 1fr;gap:8px;align-items:baseline;margin-bottom:6px}
+.op-result-row:last-of-type{margin-bottom:0}
+.op-result-base{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase}
+.op-result-val{font-family:var(--mono);font-size:13px;color:var(--accent);word-break:break-all}
+.op-result-actions{display:flex;justify-content:flex-end;margin-top:12px}
+
+.ea-container{margin-top:32px;min-height:60px;display:flex;align-items:center;justify-content:center}
+
+@media(max-width:600px){
+  .op-inputs{grid-template-columns:1fr}
+  .base-row{grid-template-columns:45px 1fr auto}
+  .bit-cell{width:24px;height:24px;font-size:11px}
+}
+@media(max-width:440px){
+  .bit-cell{width:20px;height:20px;font-size:10px}
+  .bit-row{gap:4px}
+}
+@media(max-width:375px){
+  .base-row{grid-template-columns:40px 1fr auto}
+  .base-label{font-size:11px}
+  .shift-row{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<div id="privacy-banner">
+  <span>&#128274; No cookies used &mdash; all computation runs locally in your browser, nothing is sent to any server.</span>
+  <button id="banner-close" aria-label="Dismiss">&#x2715;</button>
+</div>
+
+<div id="error-banner" role="alert"></div>
+
+<div class="container">
+  <header>
+    <h1>Number Base Converter</h1>
+    <p>Binary &middot; Octal &middot; Decimal &middot; Hexadecimal &mdash; real-time conversion, bit-width display &amp; bitwise operations</p>
+  </header>
+
+  <!-- Base conversion -->
+  <div class="card">
+    <div class="card-label">Base Conversion</div>
+
+    <div class="base-row">
+      <span class="base-label">BIN</span>
+      <input class="base-input" id="input-bin" type="text" inputmode="text" placeholder="0 or 1 digits only" spellcheck="false" autocomplete="off">
+      <button class="btn btn-copy" data-target="input-bin">Copy</button>
+    </div>
+    <div class="error-text" id="err-bin"></div>
+
+    <div class="base-row">
+      <span class="base-label">OCT</span>
+      <input class="base-input" id="input-oct" type="text" inputmode="text" placeholder="0&ndash;7 digits only" spellcheck="false" autocomplete="off">
+      <button class="btn btn-copy" data-target="input-oct">Copy</button>
+    </div>
+    <div class="error-text" id="err-oct"></div>
+
+    <div class="base-row">
+      <span class="base-label">DEC</span>
+      <input class="base-input" id="input-dec" type="text" inputmode="decimal" placeholder="Decimal, negative ok" spellcheck="false" autocomplete="off">
+      <button class="btn btn-copy" data-target="input-dec">Copy</button>
+    </div>
+    <div class="error-text" id="err-dec"></div>
+
+    <div class="base-row">
+      <span class="base-label">HEX</span>
+      <input class="base-input" id="input-hex" type="text" inputmode="text" placeholder="0x prefix optional" spellcheck="false" autocomplete="off">
+      <button class="btn btn-copy" data-target="input-hex">Copy</button>
+    </div>
+    <div class="error-text" id="err-hex"></div>
+
+    <div class="actions-row">
+      <button class="btn btn-ghost" id="clear-btn">&#x2715; Clear</button>
+    </div>
+  </div>
+
+  <!-- Bit width & integer ranges -->
+  <div class="card">
+    <div class="card-label">Bit Width</div>
+    <div class="radio-group">
+      <label><input type="radio" name="bitwidth" value="8"> 8-bit</label>
+      <label><input type="radio" name="bitwidth" value="16"> 16-bit</label>
+      <label><input type="radio" name="bitwidth" value="32" checked> 32-bit</label>
+      <label><input type="radio" name="bitwidth" value="64"> 64-bit</label>
+    </div>
+    <table class="bit-table">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Min</th>
+          <th>Max</th>
+          <th>Current Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Signed</td>
+          <td id="signed-min">&minus;2147483648</td>
+          <td id="signed-max">2147483647</td>
+          <td class="value-cell" id="signed-val">&mdash;</td>
+        </tr>
+        <tr>
+          <td>Unsigned</td>
+          <td>0</td>
+          <td id="unsigned-max">4294967295</td>
+          <td class="value-cell" id="unsigned-val">&mdash;</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="overflow-warn" id="overflow-warn"></div>
+  </div>
+
+  <!-- Bit visualizer -->
+  <div class="card">
+    <div class="card-label" id="grid-label">Bit Visualizer (32-bit)</div>
+    <div class="bit-grid-wrap">
+      <div class="bit-grid" id="bit-grid"></div>
+      <div class="bit-labels">
+        <span id="bit-label-msb">bit 31</span>
+        <span id="bit-label-lsb">bit 0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bitwise operations -->
+  <div class="card">
+    <div class="card-label">Bitwise Operations</div>
+    <div class="op-inputs">
+      <div class="op-field">
+        <label for="op-a">Operand A &mdash; DEC / 0x HEX / 0b BIN / 0o OCT</label>
+        <input type="text" id="op-a" placeholder="e.g. 255 or 0xFF or 0b11111111" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="op-field">
+        <label for="op-b">Operand B &mdash; for AND / OR / XOR</label>
+        <input type="text" id="op-b" placeholder="e.g. 15 or 0x0F" spellcheck="false" autocomplete="off">
+      </div>
+    </div>
+    <div class="op-buttons">
+      <button class="btn btn-op" data-op="AND">AND</button>
+      <button class="btn btn-op" data-op="OR">OR</button>
+      <button class="btn btn-op" data-op="XOR">XOR</button>
+      <button class="btn btn-op" data-op="NOT">NOT A</button>
+    </div>
+    <div class="shift-row">
+      <label>Shift A:</label>
+      <button class="btn btn-op" data-op="SHL">&lt;&lt; Left</button>
+      <button class="btn btn-op" data-op="SHR">&gt;&gt; Right</button>
+      <label for="shift-n">by n:</label>
+      <input class="shift-n" type="number" id="shift-n" min="0" max="63" value="1">
+    </div>
+    <div class="op-result" id="op-result">
+      <div class="op-result-label" id="op-result-label">Result</div>
+      <div class="op-result-row"><span class="op-result-base">BIN</span><span class="op-result-val" id="op-res-bin">&mdash;</span></div>
+      <div class="op-result-row"><span class="op-result-base">OCT</span><span class="op-result-val" id="op-res-oct">&mdash;</span></div>
+      <div class="op-result-row"><span class="op-result-base">DEC</span><span class="op-result-val" id="op-res-dec">&mdash;</span></div>
+      <div class="op-result-row"><span class="op-result-base">HEX</span><span class="op-result-val" id="op-res-hex">&mdash;</span></div>
+      <div class="op-result-actions">
+        <button class="btn btn-copy" id="copy-result">Copy Result</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EthicalAds -->
+  <div class="ea-container">
+    <div data-ea-type="image" data-ea-publisher="devnestio" id="ethicalads"></div>
+  </div>
+</div>
+
+<script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
+
+<script>
+/* BigInt support guard */
+if (typeof BigInt === 'undefined') {
+  var eb = document.getElementById('error-banner');
+  eb.textContent = 'BigInt is not supported in this browser. Please use Chrome 67+, Firefox 68+, or Safari 14+.';
+  eb.classList.add('visible');
+  document.querySelectorAll('.base-input, .op-field input, .shift-n').forEach(function(el){ el.disabled = true; });
+  throw new Error('BigInt not supported');
+}
+
+/* ── State ── */
+var currentValue = null; // BigInt | null
+var bitWidth = 32;
+var opResult = null;     // BigInt | null
+
+/* ── Bit info ── */
+var BIT_INFO = {
+  8:  { signed: [-128n, 127n],                                   unsigned: [0n, 255n] },
+  16: { signed: [-32768n, 32767n],                               unsigned: [0n, 65535n] },
+  32: { signed: [-2147483648n, 2147483647n],                     unsigned: [0n, 4294967295n] },
+  64: { signed: [-9223372036854775808n, 9223372036854775807n],   unsigned: [0n, 18446744073709551615n] },
+};
+
+/* ── Parse / Format / Validate ── */
+function parseDec(str) {
+  var neg = str.startsWith('-');
+  var abs = neg ? str.slice(1) : str;
+  if (!abs) return null;
+  if (!/^[0-9]+$/.test(abs)) return null;
+  try { return neg ? -BigInt(abs) : BigInt(abs); } catch(e) { return null; }
+}
+
+function parseBase(value, base) {
+  if (!value) return null;
+  var str = value.trim();
+  if (str === '' || str === '-') return null;
+  var neg = str.startsWith('-');
+  var abs = neg ? str.slice(1) : str;
+  // Strip 0x/0b/0o prefix if present
+  if (base === 16 && /^0[xX]/.test(abs)) abs = abs.slice(2);
+  if (base === 2  && /^0[bB]/.test(abs)) abs = abs.slice(2);
+  if (base === 8  && /^0[oO]/.test(abs)) abs = abs.slice(2);
+  if (!abs) return null;
+  var patterns = { 2: /^[01]+$/, 8: /^[0-7]+$/, 10: /^[0-9]+$/, 16: /^[0-9a-fA-F]+$/ };
+  if (!patterns[base].test(abs)) return null;
+  try {
+    var prefix = { 2:'0b', 8:'0o', 10:'', 16:'0x' }[base];
+    var n = base === 10 ? BigInt(abs) : BigInt(prefix + abs);
+    return neg ? -n : n;
+  } catch(e) { return null; }
+}
+
+function validateBase(value, base) {
+  if (!value) return true;
+  var str = value.trim();
+  if (str === '' || str === '-') return true;
+  var neg = str.startsWith('-');
+  var abs = neg ? str.slice(1) : str;
+  if (base === 16 && /^0[xX]/.test(abs)) abs = abs.slice(2);
+  if (base === 2  && /^0[bB]/.test(abs)) abs = abs.slice(2);
+  if (base === 8  && /^0[oO]/.test(abs)) abs = abs.slice(2);
+  if (!abs) return true;
+  var patterns = { 2: /^[01]+$/, 8: /^[0-7]+$/, 10: /^[0-9]+$/, 16: /^[0-9a-fA-F]+$/ };
+  return patterns[base] ? patterns[base].test(abs) : false;
+}
+
+var ERR_MSGS = {
+  2:  'Invalid binary value — only 0 and 1 allowed',
+  8:  'Invalid octal value — digits 0–7 only',
+  10: 'Invalid decimal value — digits 0–9 only (negative sign ok)',
+  16: 'Invalid hexadecimal value — digits 0–9 and a–f only',
+};
+
+function fmtBigInt(n, base) {
+  if (n === null || n === undefined) return '';
+  var neg = n < 0n;
+  var abs = neg ? -n : n;
+  return (neg ? '-' : '') + abs.toString(base).toUpperCase();
+}
+
+/* ── Bit math ── */
+function maskBits(n, bits) {
+  var m = (1n << BigInt(bits)) - 1n;
+  return n & m;
+}
+
+function twosComp(n, bits) {
+  var mod = 1n << BigInt(bits);
+  return ((n % mod) + mod) % mod;
+}
+
+function toSigned(unsigned, bits) {
+  var half = 1n << BigInt(bits - 1);
+  return unsigned >= half ? unsigned - (1n << BigInt(bits)) : unsigned;
+}
+
+/* ── DOM refs ── */
+var inputBin = document.getElementById('input-bin');
+var inputOct = document.getElementById('input-oct');
+var inputDec = document.getElementById('input-dec');
+var inputHex = document.getElementById('input-hex');
+var allInputs   = [inputBin, inputOct, inputDec, inputHex];
+var inputBases  = [2, 8, 10, 16];
+var errElMap = {
+  'input-bin': document.getElementById('err-bin'),
+  'input-oct': document.getElementById('err-oct'),
+  'input-dec': document.getElementById('err-dec'),
+  'input-hex': document.getElementById('err-hex'),
+};
+
+/* ── Update routines ── */
+function setInputError(el, msg) {
+  el.classList.add('error');
+  var errEl = errElMap[el.id];
+  if (errEl) { errEl.textContent = msg; errEl.classList.add('visible'); }
+}
+
+function clearInputError(el) {
+  el.classList.remove('error');
+  var errEl = errElMap[el.id];
+  if (errEl) { errEl.textContent = ''; errEl.classList.remove('visible'); }
+}
+
+function updateOutputs(value, sourceEl) {
+  currentValue = value;
+  for (var i = 0; i < allInputs.length; i++) {
+    if (allInputs[i] === sourceEl) continue;
+    allInputs[i].value = value !== null ? fmtBigInt(value, inputBases[i]) : '';
+    clearInputError(allInputs[i]);
+  }
+  refreshBitInfo(value);
+  refreshBitGrid(value);
+}
+
+function refreshBitInfo(value) {
+  var info = BIT_INFO[bitWidth];
+  document.getElementById('signed-min').textContent   = info.signed[0].toString();
+  document.getElementById('signed-max').textContent   = info.signed[1].toString();
+  document.getElementById('unsigned-max').textContent = info.unsigned[1].toString();
+
+  var ow = document.getElementById('overflow-warn');
+  if (value === null) {
+    document.getElementById('signed-val').textContent   = '—';
+    document.getElementById('unsigned-val').textContent = '—';
+    ow.innerHTML = ''; ow.classList.remove('visible');
+    return;
+  }
+
+  var unsigned = twosComp(value, bitWidth);
+  var signed   = toSigned(unsigned, bitWidth);
+  document.getElementById('signed-val').textContent   = signed.toString();
+  document.getElementById('unsigned-val').textContent = unsigned.toString();
+
+  var warns = [];
+  if (value > info.signed[1] || value < info.signed[0]) {
+    warns.push('&#9888; Overflow: value exceeds ' + bitWidth + '-bit signed range (' + info.signed[0] + ' to ' + info.signed[1] + ')');
+  }
+  if (value < 0n && value < info.signed[0]) {
+    /* already captured above */
+  } else if (value > info.unsigned[1]) {
+    warns.push('&#9888; Overflow: value exceeds ' + bitWidth + '-bit unsigned range (0 to ' + info.unsigned[1] + ')');
+  }
+  if (warns.length) {
+    ow.innerHTML = warns.join('<br>');
+    ow.classList.add('visible');
+  } else {
+    ow.innerHTML = ''; ow.classList.remove('visible');
+  }
+}
+
+/* ── Bit grid ── */
+function buildBitGrid() {
+  var grid = document.getElementById('bit-grid');
+  grid.innerHTML = '';
+  document.getElementById('grid-label').textContent = 'Bit Visualizer (' + bitWidth + '-bit)';
+  document.getElementById('bit-label-msb').textContent = 'bit ' + (bitWidth - 1);
+  document.getElementById('bit-label-lsb').textContent = 'bit 0';
+
+  /* Layout: rows of 16 bits, each row split into 2 groups of 8 */
+  var bitsPerRow = bitWidth <= 8 ? 8 : 16;
+  var numRows    = bitWidth / bitsPerRow;
+
+  for (var r = 0; r < numRows; r++) {
+    var rowEl = document.createElement('div');
+    rowEl.className = 'bit-row';
+    var groupsInRow = bitsPerRow / 8;
+    for (var g = 0; g < groupsInRow; g++) {
+      var grpEl = document.createElement('div');
+      grpEl.className = 'bit-group';
+      for (var b = 0; b < 8; b++) {
+        var idx = r * bitsPerRow + g * 8 + b; /* MSB = index 0 */
+        var cell = document.createElement('span');
+        cell.className = 'bit-cell';
+        cell.dataset.index = idx;
+        cell.dataset.val = '0';
+        cell.textContent = '0';
+        grpEl.appendChild(cell);
+      }
+      rowEl.appendChild(grpEl);
+    }
+    grid.appendChild(rowEl);
+  }
+}
+
+function refreshBitGrid(value) {
+  var cells    = document.getElementById('bit-grid').querySelectorAll('.bit-cell');
+  var unsigned = (value !== null) ? twosComp(value, bitWidth) : 0n;
+  cells.forEach(function(cell) {
+    var idx    = parseInt(cell.dataset.index);
+    var bitPos = bitWidth - 1 - idx;
+    var bit    = (unsigned >> BigInt(bitPos)) & 1n;
+    var v      = bit === 1n ? '1' : '0';
+    cell.dataset.val = v;
+    cell.textContent = v;
+  });
+}
+
+/* Bit grid click — event delegation */
+document.getElementById('bit-grid').addEventListener('click', function(e) {
+  var cell = e.target.closest('.bit-cell');
+  if (!cell) return;
+  var idx      = parseInt(cell.dataset.index);
+  var unsigned = (currentValue !== null) ? twosComp(currentValue, bitWidth) : 0n;
+  var toggled  = unsigned ^ (1n << BigInt(bitWidth - 1 - idx));
+  currentValue = toggled;
+  for (var i = 0; i < allInputs.length; i++) {
+    allInputs[i].value = fmtBigInt(toggled, inputBases[i]);
+    clearInputError(allInputs[i]);
+  }
+  refreshBitInfo(toggled);
+  refreshBitGrid(toggled);
+});
+
+/* ── Bit width radio ── */
+document.querySelectorAll('input[name="bitwidth"]').forEach(function(radio) {
+  radio.addEventListener('change', function(e) {
+    bitWidth = parseInt(e.target.value);
+    buildBitGrid();
+    refreshBitInfo(currentValue);
+    refreshBitGrid(currentValue);
+  });
+});
+
+/* ── Input handlers with debounce ── */
+function debounce(fn, ms) {
+  var t;
+  return function() {
+    var args = arguments, ctx = this;
+    clearTimeout(t);
+    t = setTimeout(function(){ fn.apply(ctx, args); }, ms);
+  };
+}
+
+function handleBaseInput(el, base) {
+  var val = el.value;
+  if (!val || val.trim() === '' || val.trim() === '-') {
+    clearInputError(el);
+    updateOutputs(null, el);
+    return;
+  }
+  if (!validateBase(val, base)) {
+    setInputError(el, ERR_MSGS[base]);
+    return; /* Don't propagate invalid input */
+  }
+  clearInputError(el);
+  var parsed = parseBase(val, base);
+  if (parsed === null) {
+    setInputError(el, ERR_MSGS[base]);
+    return;
+  }
+  updateOutputs(parsed, el);
+}
+
+allInputs.forEach(function(el, i) {
+  el.addEventListener('input', debounce(function() {
+    handleBaseInput(el, inputBases[i]);
+  }, 100));
+});
+
+/* ── Clear ── */
+document.getElementById('clear-btn').addEventListener('click', function() {
+  allInputs.forEach(function(el) { el.value = ''; clearInputError(el); });
+  updateOutputs(null, null);
+});
+
+/* ── Copy buttons (base inputs) ── */
+document.querySelectorAll('.btn-copy[data-target]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var el = document.getElementById(btn.dataset.target);
+    if (!el || !el.value) return;
+    navigator.clipboard.writeText(el.value).then(function() {
+      btn.textContent = 'Copied!'; btn.classList.add('copied');
+      setTimeout(function(){ btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  });
+});
+
+/* ── Copy result ── */
+document.getElementById('copy-result').addEventListener('click', function() {
+  if (opResult === null) return;
+  var text = [
+    'BIN: ' + fmtBigInt(opResult, 2),
+    'OCT: ' + fmtBigInt(opResult, 8),
+    'DEC: ' + fmtBigInt(opResult, 10),
+    'HEX: ' + fmtBigInt(opResult, 16),
+  ].join('\n');
+  navigator.clipboard.writeText(text).then(function() {
+    var btn = document.getElementById('copy-result');
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(function(){ btn.textContent = 'Copy Result'; btn.classList.remove('copied'); }, 1500);
+  });
+});
+
+/* ── Bitwise operations ── */
+function parseOpVal(str) {
+  if (!str || !str.trim()) return null;
+  var s = str.trim();
+  try {
+    if (/^-?0[bB][01]+$/.test(s)) return BigInt(s);
+    if (/^-?0[oO][0-7]+$/.test(s)) return BigInt(s);
+    if (/^-?0[xX][0-9a-fA-F]+$/.test(s)) return BigInt(s);
+    /* plain decimal */
+    if (/^-?[0-9]+$/.test(s)) return BigInt(s);
+  } catch(e) {}
+  return null;
+}
+
+function showOpResult(result, label) {
+  opResult = result;
+  document.getElementById('op-result-label').textContent = label;
+  document.getElementById('op-res-bin').textContent = fmtBigInt(result, 2);
+  document.getElementById('op-res-oct').textContent = fmtBigInt(result, 8);
+  document.getElementById('op-res-dec').textContent = fmtBigInt(result, 10);
+  document.getElementById('op-res-hex').textContent = fmtBigInt(result, 16);
+  document.getElementById('op-result').classList.add('visible');
+}
+
+document.querySelectorAll('.btn-op').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var op = btn.dataset.op;
+    var a  = parseOpVal(document.getElementById('op-a').value);
+    var b  = parseOpVal(document.getElementById('op-b').value);
+    var n  = Math.max(0, Math.min(63, parseInt(document.getElementById('shift-n').value) || 0));
+
+    if (a === null) { alert('Please enter a valid value for Operand A.'); return; }
+    if ((op === 'AND' || op === 'OR' || op === 'XOR') && b === null) {
+      alert('Please enter a valid value for Operand B.'); return;
+    }
+
+    var result;
+    if      (op === 'AND') result = maskBits(a & b, bitWidth);
+    else if (op === 'OR')  result = maskBits(a | b, bitWidth);
+    else if (op === 'XOR') result = maskBits(a ^ b, bitWidth);
+    else if (op === 'NOT') result = maskBits(~a, bitWidth);
+    else if (op === 'SHL') result = maskBits(a << BigInt(n), bitWidth);
+    else if (op === 'SHR') result = maskBits(a >> BigInt(n), bitWidth);
+    else return;
+
+    var names = {AND:'A AND B', OR:'A OR B', XOR:'A XOR B', NOT:'NOT A', SHL:'A << '+n, SHR:'A >> '+n};
+    showOpResult(result, 'Result: ' + names[op]);
+  });
+});
+
+/* ── Privacy banner (no localStorage — cookie-free) ── */
+document.getElementById('banner-close').addEventListener('click', function() {
+  document.getElementById('privacy-banner').classList.add('hidden');
+});
+
+/* ── Init ── */
+buildBitGrid();
+refreshBitInfo(null);
+refreshBitGrid(null);
+</script>
+</body>
+</html>
